@@ -1,6 +1,6 @@
 <div
   class="build-my-store-message"
-  style="padding: 16px; color: {{ block.settings.text_color }}; background: {{ block.settings.background_color }}; text-align: {{ block.settings.alignment }}; border-radius: 8px;"
+  style="padding: 16px; color: {{ block.settings.text_color | escape }}; background: {{ block.settings.background_color | escape }}; text-align: {{ block.settings.alignment | escape }}; border-radius: 8px;"
   {{ block.shopify_attributes }}
 >
   {{ block.settings.text | escape }}
