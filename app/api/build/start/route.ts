@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { connectedShop, createPageIfMissing } from "@/lib/shopify-admin";
 import { normalizeShop } from "@/lib/shopify";
+import { APP_SESSION_COOKIE, verifyAppSession } from "@/lib/app-session";
 
 const standardPages = [
   { title: "About Us", handle: "about-us", body: "<h1>About Us</h1><p>Welcome to our store. We are committed to offering a simple, dependable shopping experience and carefully selected products.</p>" },
@@ -16,6 +17,9 @@ export async function POST(request: NextRequest) {
   const lead = String(form.get("lead") || "");
   const leadQuery = /^[0-9a-f-]{36}$/i.test(lead) ? `&lead=${encodeURIComponent(lead)}` : "";
   if (!shopDomain) return NextResponse.redirect(new URL("/connect?error=invalid", request.url), 303);
+  if (!verifyAppSession(request.cookies.get(APP_SESSION_COOKIE)?.value, shopDomain)) {
+    return NextResponse.json({ error: "Open BuildMyStore from Shopify admin before building this store." }, { status: 401 });
+  }
 
   const sql = db();
   const shop = await connectedShop(shopDomain);

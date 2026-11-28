@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { encryptSecret } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { normalizeShop, verifyShopifyHmac } from "@/lib/shopify";
+import { APP_SESSION_COOKIE, createAppSession } from "@/lib/app-session";
 
 export async function GET(request: NextRequest) {
   const shop = normalizeShop(request.nextUrl.searchParams.get("shop"));
@@ -57,6 +58,13 @@ export async function GET(request: NextRequest) {
 
   const leadQuery = leadId ? `&lead=${encodeURIComponent(leadId)}` : "";
   const response = NextResponse.redirect(new URL(`/app?shop=${encodeURIComponent(shop)}${leadQuery}`, request.url));
+  response.cookies.set(APP_SESSION_COOKIE, createAppSession(shop), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 60 * 60 * 8,
+    path: "/"
+  });
   response.cookies.delete("shopify_oauth_state");
   response.cookies.delete("shopify_lead_id");
   return response;
