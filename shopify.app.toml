@@ -23,3 +23,7 @@ optional_scopes = [ ]
 
 [auth]
 redirect_urls = [ "https://www.buildmystore.dev/api/shopify/callback" ]
+
+[network_access]
+allowed_sources = []
+allowed_navigation_hosts = [ "buildmystore.dev", "www.buildmystore.dev" ]

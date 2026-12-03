@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { APP_SESSION_COOKIE, verifyAppSession } from "@/lib/app-session";
+import { db } from "@/lib/db";
 import { normalizeShop } from "@/lib/shopify";
 import styles from "./app-home.module.css";
 
@@ -13,6 +17,26 @@ function firstValue(value: string | string[] | undefined) {
 export default async function AppHome({ searchParams }: AppHomeProps) {
   const params = await searchParams;
   const shop = normalizeShop(firstValue(params.shop) ?? null);
+  if (!shop) redirect("/connect");
+
+  const cookieStore = await cookies();
+  if (!verifyAppSession(cookieStore.get(APP_SESSION_COOKIE)?.value, shop)) {
+    redirect(`/api/shopify/install?shop=${encodeURIComponent(shop)}`);
+  }
+
+  const sql = db();
+  const rows = await sql`
+    select 1
+    from shops
+    where shop_domain = ${shop}
+      and connection_status = 'connected'
+      and access_token_encrypted is not null
+      and refresh_token_encrypted is not null
+      and refresh_token_expires_at > now()
+    limit 1
+  `;
+  if (!rows[0]) redirect(`/api/shopify/install?shop=${encodeURIComponent(shop)}`);
+
   const query = shop ? `?shop=${encodeURIComponent(shop)}` : "";
 
   return (
