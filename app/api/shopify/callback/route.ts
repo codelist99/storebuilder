@@ -3,6 +3,7 @@ import { encryptSecret } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { normalizeShop, verifyShopifyHmac } from "@/lib/shopify";
 import { APP_SESSION_COOKIE, createAppSession } from "@/lib/app-session";
+import { connectedShopDestination } from "@/lib/shopify-flow";
 
 export async function GET(request: NextRequest) {
   const shop = normalizeShop(request.nextUrl.searchParams.get("shop"));
@@ -61,8 +62,9 @@ export async function GET(request: NextRequest) {
       updated_at = now()
   `;
 
-  const leadQuery = leadId ? `&lead=${encodeURIComponent(leadId)}` : "";
-  const response = NextResponse.redirect(new URL(`/app?shop=${encodeURIComponent(shop)}${leadQuery}`, request.url));
+  const shopState = await sql`select build_status from shops where shop_domain = ${shop} limit 1`;
+  const destination = connectedShopDestination(shop, String(shopState[0]?.build_status || "not_started"), leadId || "");
+  const response = NextResponse.redirect(new URL(destination, request.url));
   response.cookies.set(APP_SESSION_COOKIE, createAppSession(shop), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

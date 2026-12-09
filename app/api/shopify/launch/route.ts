@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { APP_SESSION_COOKIE, createAppSession } from "@/lib/app-session";
 import { db } from "@/lib/db";
 import { normalizeShop, verifyShopifyHmac } from "@/lib/shopify";
+import { connectedShopDestination } from "@/lib/shopify-flow";
 
 export async function GET(request: NextRequest) {
   const shop = normalizeShop(request.nextUrl.searchParams.get("shop"));
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
 
   const sql = db();
   const rows = await sql`
-    select 1
+    select build_status
     from shops
     where shop_domain = ${shop}
       and connection_status = 'connected'
@@ -26,8 +27,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(install);
   }
 
-  const destination = new URL("/app", request.url);
-  for (const [key, value] of request.nextUrl.searchParams) destination.searchParams.append(key, value);
+  const destination = new URL(connectedShopDestination(shop, String(rows[0].build_status || "not_started")), request.url);
   const response = NextResponse.redirect(destination);
   response.cookies.set(APP_SESSION_COOKIE, createAppSession(shop), {
     httpOnly: true,

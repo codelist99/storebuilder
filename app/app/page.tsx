@@ -5,6 +5,7 @@ import { APP_SESSION_COOKIE, verifyAppSession } from "@/lib/app-session";
 import { db } from "@/lib/db";
 import { normalizeShop } from "@/lib/shopify";
 import styles from "./app-home.module.css";
+import { connectedShopDestination } from "@/lib/shopify-flow";
 
 type AppHomeProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -26,7 +27,7 @@ export default async function AppHome({ searchParams }: AppHomeProps) {
 
   const sql = db();
   const rows = await sql`
-    select 1
+    select build_status
     from shops
     where shop_domain = ${shop}
       and connection_status = 'connected'
@@ -37,7 +38,8 @@ export default async function AppHome({ searchParams }: AppHomeProps) {
   `;
   if (!rows[0]) redirect(`/api/shopify/install?shop=${encodeURIComponent(shop)}`);
 
-  const query = shop ? `?shop=${encodeURIComponent(shop)}` : "";
+  const destination = connectedShopDestination(shop, String(rows[0].build_status || "not_started"));
+  const buildComplete = rows[0].build_status === "complete";
 
   return (
     <main className={styles.page}>
@@ -46,8 +48,8 @@ export default async function AppHome({ searchParams }: AppHomeProps) {
         <div className={styles.badge}>Shopify app connected</div>
         <h1>Build and customize your store</h1>
         <p className={styles.intro}>
-          Continue the guided setup to choose your store design, connect your
-          catalog, and prepare your storefront for launch.
+          Your Shopify connection is ready. Continue directly into the store
+          builder and product tools.
         </p>
 
         {shop ? (
@@ -61,8 +63,8 @@ export default async function AppHome({ searchParams }: AppHomeProps) {
         )}
 
         <div className={styles.actions}>
-          <Link className={styles.primary} href={`/store-color${query}`}>
-            Continue building my store
+          <Link className={styles.primary} href={destination}>
+            {buildComplete ? "Add Winning Products" : "Continue building my store"}
           </Link>
           {shop ? (
             <a
