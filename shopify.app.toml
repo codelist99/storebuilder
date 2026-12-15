@@ -10,11 +10,11 @@ api_version = "2026-10"
 
 [[webhooks.subscriptions]]
 compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
-uri = "/api/webhooks/compliance"
+uri = "https://www.buildmystore.dev/api/webhooks/compliance"
 
 [[webhooks.subscriptions]]
 topics = [ "app/uninstalled" ]
-uri = "/api/webhooks/app-uninstalled"
+uri = "https://www.buildmystore.dev/api/webhooks/app-uninstalled"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
